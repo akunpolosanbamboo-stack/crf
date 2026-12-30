@@ -1318,7 +1318,7 @@ def main():
     default_host = "0.0.0.0" if env in ("Linux VPS", "Termux") else "127.0.0.1"
     parser = argparse.ArgumentParser(description="Craftland Ultra Pro Web UI")
     parser.add_argument("--host", default=default_host)
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
 
