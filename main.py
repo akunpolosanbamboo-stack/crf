@@ -13,6 +13,7 @@ import getpass
 import secrets
 import socket
 import time
+import json
 
 from constants import (
     MATCH_OPCODE, PRELOAD_HEX,
