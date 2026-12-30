@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")"
-echo "=== Craftland Control Center (VPS / Termux) ==="
+PORT="${PORT:-8765}"
+echo "=== Craftland Control Center (VPS / Termux / Railway) ==="
 echo "Login: admin / craftland123"
-echo "URL:   http://127.0.0.1:8765"
-exec python3 ui_server.py --host 0.0.0.0 --port 8765 --no-browser
+echo "URL:   http://0.0.0.0:${PORT}"
+exec python3 ui_server.py --host 0.0.0.0 --port "${PORT}" --no-browser
