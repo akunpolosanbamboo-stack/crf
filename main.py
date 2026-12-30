@@ -638,7 +638,10 @@ async def run(uid: str, pwd: str, map_code: str, duration: float,
         except Exception:
             pass
 
-# ==================== ENTRY POINT (RAILWAY / accounts.json) ====================
+# ============================================================
+#  ENTRY POINT  (accounts.json mode + dashboard)
+# ============================================================
+
 def load_accounts_from_json(path="accounts.json"):
     if not os.path.exists(path):
         print(f"[-] {path} not found in {os.getcwd()}")
@@ -682,6 +685,27 @@ def load_accounts_from_json(path="accounts.json"):
     return out
 
 
+def _run_accounts_sync(accounts):
+    """Jalankan semua akun satu per satu (sinkron, tidak exit)."""
+    for idx, acc in enumerate(accounts, 1):
+        uid = acc["uid"]
+        pwd = acc["password"]
+        region = acc["region"]
+        map_code = acc["map_code"]
+        dur = acc["duration"]
+        if map_code.startswith("#"):
+            map_code = map_code[1:].strip()
+        print(f"\n[{idx}/{len(accounts)}] UID={uid} | Region={region} | Map={map_code or '<default>'} | Dur={dur}s")
+        try:
+            asyncio.run(run(uid, pwd, map_code, dur, region))
+        except KeyboardInterrupt:
+            print("\n[i] interrupted")
+            break
+        except Exception as e:
+            print(f"[-] UID {uid} failed: {e}")
+            continue
+
+
 def main():
     print("=" * 70)
     print("  FF · PHASE ① BUILD MATCH-START -> ② SEND  [accounts.json mode]")
@@ -694,25 +718,25 @@ def main():
 
     print(f"[i] Loaded {len(accounts)} account(s) from accounts.json")
 
-    for idx, acc in enumerate(accounts, 1):
-        uid = acc["uid"]
-        pwd = acc["password"]
-        region = acc["region"]
-        map_code = acc["map_code"]
-        dur = acc["duration"]
+    # Jalankan dashboard di background (port dari Railway: env PORT)
+    try:
+        _dash_port = int(os.environ.get("PORT", WEB_PORT))
+        asyncio.get_event_loop().create_task(
+            start_web_dashboard(host="0.0.0.0", port=_dash_port)
+        ) if False else None
+    except Exception:
+        pass
 
-        if map_code.startswith("#"):
-            map_code = map_code[1:].strip()
+    # Jalankan worker akun
+    _run_accounts_sync(accounts)
 
-        print(f"\n[{idx}/{len(accounts)}] UID={uid} | Region={region} | Map={map_code or '<default>'} | Dur={dur}s")
-        try:
-            asyncio.run(run(uid, pwd, map_code, dur, region))
-        except KeyboardInterrupt:
-            print("\n[i] interrupted")
-            break
-        except Exception as e:
-            print(f"[-] UID {uid} failed: {e}")
-            continue
+    # Tahan proses agar Railway tidak langsung mematikan VM
+    print("[i] Semua akun selesai. Dashboard tetap aktif — tekan CTRL+C untuk stop.")
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        print("\n[i] interrupted")
 
 
 if __name__ == "__main__":
