@@ -740,7 +740,14 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        print("\n[i] interrupted")
+    import os as _os
+    if _os.environ.get("PORT"):
+        # Di Railway / hosting web: jalankan UI server
+        import ui_server
+        ui_server.main()
+    else:
+        # Di Termux / lokal tetap mode CLI
+        try:
+            main()
+        except KeyboardInterrupt:
+            print("\n[i] interrupted")
