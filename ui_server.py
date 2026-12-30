@@ -1315,10 +1315,13 @@ class UIHandler(BaseHTTPRequestHandler):
 
 def main():
     env = detect_environment()
-    default_host = "0.0.0.0" if env in ("Linux VPS", "Termux") else "127.0.0.1"
+    # Railway / container butuh 0.0.0.0 agar bisa diakses proxy
+    default_host = "0.0.0.0"
+    default_port = int(os.environ.get("PORT", 8080))
+
     parser = argparse.ArgumentParser(description="Craftland Ultra Pro Web UI")
     parser.add_argument("--host", default=default_host)
-    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--port", type=int, default=default_port)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
 
@@ -1332,6 +1335,7 @@ def main():
     print(f"[+] Local URL:   http://127.0.0.1:{args.port}")
     if args.host == "0.0.0.0":
         print(f"[+] Network URL: http://{local_ip}:{args.port}")
+        print(f"[+] Listening on 0.0.0.0:{args.port}")
 
     if not args.no_browser and env in ("Windows", "macOS", "Linux Desktop"):
         threading.Timer(0.6, lambda: webbrowser.open(f"http://127.0.0.1:{args.port}")).start()
