@@ -637,44 +637,81 @@ async def run(uid: str, pwd: str, map_code: str, duration: float,
         except Exception:
             pass
 
+# ==================== ENTRY POINT (RAILWAY / accounts.json) ====================
+def load_accounts_from_json(path="accounts.json"):
+    if not os.path.exists(path):
+        print(f"[-] {path} not found in {os.getcwd()}")
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception as e:
+        print(f"[-] Failed to read {path}: {e}")
+        return []
 
-# ═══════════════════════════════════════════════════════════════════════
-#  ENTRY POINT
-# ═══════════════════════════════════════════════════════════════════════
+    if isinstance(data, dict):
+        items = data.get("accounts") or data.get("data") or []
+    elif isinstance(data, list):
+        items = data
+    else:
+        items = []
+
+    out = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        uid = str(it.get("uid") or it.get("UID") or "").strip()
+        pwd = str(it.get("password") or it.get("pass") or it.get("secret") or "").strip()
+        region = str(it.get("region") or "ID").strip().upper()
+        map_code = str(it.get("map_code") or it.get("map") or "").strip()
+        dur = it.get("duration") or it.get("dur") or 60.0
+        if not uid or not pwd:
+            continue
+        try:
+            dur = float(dur)
+        except Exception:
+            dur = 60.0
+        out.append({
+            "uid": uid,
+            "password": pwd,
+            "region": region,
+            "map_code": map_code,
+            "duration": dur,
+        })
+    return out
+
 
 def main():
     print("=" * 70)
-    print("  FF · PHASE ① BUILD MATCH-START → ② SEND → ③ UDP JOIN")
+    print("  FF · PHASE ① BUILD MATCH-START -> ② SEND  [accounts.json mode]")
     print("=" * 70)
 
-    uid = input("UID: ").strip()
-    pwd = getpass.getpass("Password: ").strip()
-    if not uid or not pwd:
-        print("[-] UID and password required")
+    accounts = load_accounts_from_json("accounts.json")
+    if not accounts:
+        print("[-] No valid accounts found in accounts.json")
         return
-    region = input("Region [auto] (IND/BD/USA/BR/...): ").strip().upper() or None
 
-    d = input("Session duration seconds [Enter=60]: ").strip()
-    try:
-        dur = float(d) if d else 60.0
-    except ValueError:
-        dur = 60.0
+    print(f"[i] Loaded {len(accounts)} account(s) from accounts.json")
 
-    print()
-    print("Map code — any of:")
-    print("  · blank                    → default Q07D64")
-    print("  · 6-char BR code           → e.g. B01013, Q07D64")
-    print("  · 36-char Craftland ID     → e.g. 068B6C8B…Q465")
-    print("  · #FREEFIRE<id>[/N]        → Craftland full form")
-    map_code = input("Map Code: ").strip()
-    if map_code.startswith("#"):
-        map_code = map_code[1:].strip()
-    print(f"[i] map code: {map_code or '<default>'}")
+    for idx, acc in enumerate(accounts, 1):
+        uid = acc["uid"]
+        pwd = acc["password"]
+        region = acc["region"]
+        map_code = acc["map_code"]
+        dur = acc["duration"]
 
-    try:
-        asyncio.run(run(uid, pwd, map_code, dur, region))
-    except KeyboardInterrupt:
-        print("\n[i] interrupted")
+        if map_code.startswith("#"):
+            map_code = map_code[1:].strip()
+
+        print(f"\n[{idx}/{len(accounts)}] UID={uid} | Region={region} | Map={map_code or '<default>'} | Dur={dur}s")
+        try:
+            asyncio.run(run(uid, pwd, map_code, dur, region))
+        except KeyboardInterrupt:
+            print("\n[i] interrupted")
+            break
+        except Exception as e:
+            print(f"[-] UID {uid} failed: {e}")
+            continue
 
 
 if __name__ == "__main__":
